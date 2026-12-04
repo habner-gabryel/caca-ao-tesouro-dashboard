@@ -12,7 +12,7 @@ export interface TeamSelectProps {
   label?: string
 }
 
-export function TeamSelect({ teams, value, onChange, placeholder = 'Escolha uma equipe', disabled = false, error, label = 'Selecione sua equipe' }: TeamSelectProps) {
+export function TeamSelect({ teams, value, onChange, placeholder = 'Escolha sua tripulação', disabled = false, error, label }: TeamSelectProps) {
   const activeTeams = teams.filter((team) => team.ativo)
 
   return (
@@ -24,6 +24,7 @@ export function TeamSelect({ teams, value, onChange, placeholder = 'Escolha uma 
       placeholder={placeholder}
       disabled={disabled}
       error={error}
+      className="bg-paper border-brass-dim focus-brass"
     />
   )
 }

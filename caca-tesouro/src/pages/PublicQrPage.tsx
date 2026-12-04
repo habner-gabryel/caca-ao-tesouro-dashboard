@@ -5,8 +5,10 @@ import { db, isFirebaseConfigured } from '../firebase'
 import type { QrDocument, Team, AccessRecord } from '../types'
 import { TeamSelect } from '../components/TeamSelect'
 import { Button } from '../components/ui/Button'
-import { Card } from '../components/ui/Card'
 import { isHashQRCode } from '../utils/generateQRHash'
+import Garrafa from '../components/animated-items/garrafa'
+import Polvo from '../components/animated-items/polvo'
+import RosaVentos from '../components/animated-items/rosa-ventos'
 
 interface PublicQrPageProps {
   qrPublic: QrDocument[]
@@ -20,14 +22,80 @@ const getTeamColorClass = (teamName: string) => {
     case 'equipe-1':
       return baseStyle + ' text-blue-600 bg-blue-50 border-blue-200'
     case 'equipe-2':
-      return baseStyle + ' text-red-600 bg-red-50 border-red-200'
-    case 'equipe-3':
       return baseStyle + ' text-green-600 bg-green-50 border-green-200'
+    case 'equipe-3':
+      return baseStyle + ' text-red-600 bg-red-50 border-red-200'
     case 'equipe-4':
       return baseStyle + ' text-orange-600 bg-orange-50 border-orange-200'
     default:
       return baseStyle + ' text-slate-600 bg-slate-50 border-slate-200'
   }
+}
+
+function BadgePath({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="badge-path mt-3">{children}</span>
+  )
+}
+
+function TeamConfirmed({ teamName, teamId }: { teamName: string; teamId: string }) {
+  return (
+    <div className="team-confirmed" role="status" aria-live="polite">
+      <span>Registrado para</span>
+      <span className={getTeamColorClass(teamId)}>{teamName}</span>
+    </div>
+  )
+}
+
+function HintCard({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="hint-card p-5 sm:p-6" role="region" aria-labelledby="hint-title">
+      <p className="section-kicker">A DICA DA SUA EQUIPE</p>
+      <h2 id="hint-title" className="hint-title">{title}</h2>
+      <p className="hint-text">{children}</p>
+    </div>
+  )
+}
+
+function FooterNote({ children }: { children: React.ReactNode }) {
+  return <p className="footer-note">{children}</p>
+}
+
+function SeaHeader({ caminho, tipo }: { caminho?: string; tipo: 'dica' | 'meme' }) {
+  return (
+    <header className="sea-header relative min-h-52 overflow-hidden rounded-t-card">
+      <Polvo />
+      <RosaVentos />
+      <Garrafa />
+      <div className="relative z-10 flex min-h-52 flex-col items-center justify-end p-6 text-center text-cream">
+        <p className="text-brass text-xs font-bold tracking-widest uppercase mb-2">
+          EXPEDIÇÃO · ILHA DO TESOURO
+        </p>
+        <h1 className="max-w-[90%] text-2xl font-bold tracking-tight sm:text-3xl">
+          Um novo sinal no mapa
+        </h1>
+        <p className="mt-2 max-w-[32ch] text-sm text-cream/80">
+          Siga as marcas do mapa com sua tripulação.
+        </p>
+        {tipo === 'dica' && caminho && (
+          <BadgePath>{caminho}</BadgePath>
+        )}
+      </div>
+    </header>
+  )
+}
+
+function InvalidQr() {
+  return (
+    <main className="page-treasure relative isolate flex min-h-dvh items-center justify-center overflow-hidden p-6">
+      <article className="card-parchment w-full max-w-md animate-pop text-center p-8">
+        <div className="text-5xl mb-4" aria-hidden="true">🧭</div>
+        <p className="text-trail text-xs font-bold tracking-widest uppercase mb-2">QR INVÁLIDO</p>
+        <h1 className="text-2xl font-bold text-ink mb-3">Este código não está ativo.</h1>
+        <p className="text-ink-muted">Verifique o QR ou solicite nova etapa ao organizador.</p>
+      </article>
+    </main>
+  )
 }
 
 export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps) {
@@ -63,6 +131,7 @@ export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps
     }
 
     setAccesses((current) => [access, ...current])
+    setErrorMessage('')
 
     if (db && isFirebaseConfigured) {
       try {
@@ -79,88 +148,95 @@ export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps
     }
 
     setRegistered(true)
-    setErrorMessage('')
   }
 
   const team = teams.find((t) => t.id === selectedTeam)
 
   if (!qr) {
-    return (
-      <main className="flex min-h-screen items-center justify-center page p-6 bg-slate-50">
-        <Card padding="lg" className="w-full max-w-105 text-center">
-          <p className="section-kicker mb-3 text-red-600">QR inválido</p>
-          <h1 className="heading my-8 max-lg:my-5 max-lg:text-4xl text-3xl font-bold text-slate-900">
-            Este código não está ativo.
-          </h1>
-          <p className="text-slate-600">Verifique o QR ou solicite nova etapa ao organizador.</p>
-        </Card>
-      </main>
-    )
+    return <InvalidQr />
   }
-  
+
   return (
-    <main className="flex min-h-screen items-center justify-center page p-6 bg-slate-50">
-      <Card padding="lg" className="w-full max-w-105">
-        <p className="section-kicker mb-3 text-indigo-600">Caça ao Tesouro</p>
-        <h1 className="heading my-8 max-lg:my-5 max-lg:text-4xl text-3xl font-bold text-slate-900">
-          {qr.tipo === 'dica' ? qr.nomeDica || 'Dica' : qr.id}
-        </h1>
-        {qr.tipo === 'dica' && <p className="mb-4 text-sm font-mono text-slate-500">QR: {qr.id}</p>}
+    <main className="page-treasure relative isolate flex min-h-dvh items-center justify-center overflow-hidden p-4 sm:p-8">
+      <div className="ondas" aria-hidden="true" />
+      <article className="card-parchment relative z-10 w-full max-w-lg overflow-hidden animate-pop">
+        <SeaHeader caminho={qr.caminho} tipo={qr.tipo} />
 
-        {!registered ? (
-          <>
-            <TeamSelect
-              teams={teams}
-              value={selectedTeam}
-              onChange={setSelectedTeam}
-              error={errorMessage}
-            />
+        <section className="p-4 sm:p-6">
+          {!registered ? (
+            <div className="qr-panel p-5 sm:p-7">
+              <p className="section-kicker">REGISTRO DA TRIPULAÇÃO</p>
+              <h2 className="form-title">Quem encontrou a pista?</h2>
+              <p className="form-description">
+                Escolha sua equipe para revelar a mensagem encontrada.
+              </p>
 
-            <Button
-              type="button"
-              fullWidth
-              size="lg"
-              className="mt-5"
-              onClick={handleRegister}
-              disabled={!selectedTeam}
-            >
-              Confirmar participação
-            </Button>
+              <TeamSelect
+                teams={teams}
+                value={selectedTeam}
+                onChange={setSelectedTeam}
+                error={errorMessage}
+                label="Sua equipe"
+              />
 
-            {errorMessage && <p className="error-text text-center mt-3" role="alert">{errorMessage}</p>}
-          </>
-        ) : (
-          <div className="flex flex-col gap-3 pt-1">
-            <p className="success-text text-center text-lg font-medium">Equipe:
-              <span className={getTeamColorClass(selectedTeam)}>{team?.nome ?? selectedTeam}</span>
-            </p>
-            {qr.tipo === 'dica' ? (
-              <div className="card-section p-4 text-center">
-                <span className="mx-auto mb-3 block w-fit rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-700">
-                  {qr.caminho ?? 'Caminho 01'}
-                </span>
-                <p className="font-bold text-slate-900 mb-2">{qr.nomeDica || 'Dica'}</p>
-                <div className="text-2xl font-mono font-bold text-indigo-600">
-                  {qr.dicaTexto ? qr.dicaTexto : <em className="text-slate-400">Sem texto</em>}
+              <Button
+                type="button"
+                variant="reveal"
+                size="lg"
+                className="mt-5"
+                onClick={handleRegister}
+                disabled={!selectedTeam}
+              >
+                Revelar pista
+              </Button>
+
+              <p className="form-note">A dica aparece depois do registro.</p>
+
+              {errorMessage && (
+                <p className="mt-3 text-center text-sm text-trail" role="alert">
+                  {errorMessage}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="qr-panel space-y-5 p-5 sm:p-7">
+              {team && (
+                <TeamConfirmed teamName={team.nome} teamId={team.id} />
+              )}
+
+              {errorMessage && (
+                <p className="sync-warning" role="alert">
+                  {errorMessage}
+                </p>
+              )}
+
+              {qr.tipo === 'dica' ? (
+                <HintCard title={qr.nomeDica || 'Dica do mapa'}>
+                  {qr.dicaTexto || <em className="text-ink-muted">Sem texto</em>}
+                </HintCard>
+              ) : (
+                <div className="hint-card aspect-video overflow-hidden" role="region" aria-label="Meme da pista">
+                  {qr.memeUrl ? (
+                    <img
+                      src={qr.memeUrl}
+                      alt="Meme da pista"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center p-5 text-center text-ink-muted">
+                      Imagem não disponível no momento.
+                    </div>
+                  )}
                 </div>
-              </div>
-            ) : (
-              <div className="card-section p-4">
-                <p className="font-bold text-slate-900 mb-3">Meme liberado:</p>
-                {qr.memeUrl ? (
-                  <img
-                    src={qr.memeUrl}
-                    alt="Meme da pista"
-                    className="block max-h-75 w-full rounded-2xl object-cover shadow-sm"
-                  />
-                ) : (
-                  <p className="text-slate-500 text-center py-8">Imagem não disponível no momento.</p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
+              )}
+
+              <FooterNote>
+                Leiam juntos. Observem o lugar. Boa caçada.
+              </FooterNote>
+            </div>
+          )}
+        </section>
+      </article>
     </main>
   )
 }

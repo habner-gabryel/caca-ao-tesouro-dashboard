@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from 'react'
 import { forwardRef } from 'react'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'outline' | 'ghost'
+  variant?: 'primary' | 'outline' | 'ghost' | 'reveal'
   size?: 'sm' | 'md' | 'lg'
   fullWidth?: boolean
 }
@@ -15,6 +15,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       primary: 'btn-primary bg-indigo-600 text-white hover:bg-indigo-700 focus:ring-indigo-500',
       outline: 'btn-outline border-2 border-indigo-600 text-indigo-600 hover:bg-indigo-50 focus:ring-indigo-500',
       ghost: 'text-indigo-600 hover:bg-indigo-50 focus:ring-indigo-500',
+      reveal: 'btn-reveal focus:ring-amber-700',
     }
     
     const sizes = {
