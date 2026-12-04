@@ -18,7 +18,7 @@ export function QrCard({ qr, lastAccess }: QrCardProps) {
         </Badge>
       </div>
       <h3 className="text-lg font-semibold text-slate-900 mb-2">
-        {qr.tipo === 'dica' ? 'Dica' : 'Meme'}
+        {qr.tipo === 'dica' ? qr.nomeDica || 'Dica sem nome' : 'Meme'}
       </h3>
       {lastAccess ? (
         <p className="text-slate-600">
@@ -29,7 +29,7 @@ export function QrCard({ qr, lastAccess }: QrCardProps) {
       )}
       {lastAccess && qr.tipo === 'dica' ? (
         <div className="mt-3 p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-800">
-          Transmitir no <strong>{qr.canalRadio ?? 'Canal'}</strong> para <strong>{lastAccess.equipeNome}</strong>
+          Equipe: <strong>{lastAccess.equipeNome}</strong> acessou a dica em <strong>{new Date(lastAccess.timestamp).toLocaleString()}</strong>.
         </div>
       ) : null}
     </Card>

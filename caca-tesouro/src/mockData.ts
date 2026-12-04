@@ -1,3 +1,5 @@
+import type { QrPath } from './types'
+
 export type Team = {
   id: string
   nome: string
@@ -11,7 +13,9 @@ export type QrDocument = {
   tipo: QrType
   local?: string
   canalRadio?: string
+  nomeDica?: string
   dicaTexto?: string
+  caminho?: QrPath
   memeUrl?: string
   ativo: boolean
 }
@@ -34,26 +38,30 @@ export const initialTeams: Team[] = [
 
 export const initialQrPublic: QrDocument[] = [
   {
-    id: 'QR001',
+    id: 'aB3xY9zK2mP5q',
     tipo: 'dica',
     local: 'Praça central',
     canalRadio: 'Canal 2',
+    nomeDica: 'O caminho do relógio',
     dicaTexto: 'Procure o ponto de luz azul e siga o caminho do relógio.',
+    caminho: 'Caminho 01',
     ativo: true,
   },
   {
-    id: 'QR002',
+    id: 'N7cR4mV8pL2xQ',
     tipo: 'meme',
     local: 'Biblioteca',
     memeUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
     ativo: true,
   },
   {
-    id: 'QR003',
+    id: 't5Kp9Wc2Hn6Rb',
     tipo: 'dica',
     local: 'Auditório',
     canalRadio: 'Canal 4',
+    nomeDica: 'A escultura mais alta',
     dicaTexto: 'A chave está sob a escultura mais alta.',
+    caminho: 'Caminho 01',
     ativo: true,
   },
 ]
@@ -61,7 +69,7 @@ export const initialQrPublic: QrDocument[] = [
 export const initialAccesses: AccessRecord[] = [
   {
     id: 'acc-1',
-    qrId: 'QR001',
+    qrId: 'aB3xY9zK2mP5q',
     equipeId: 'equipe-1',
     equipeNome: 'Equipe Azul',
     origem: 'qr',
@@ -69,7 +77,7 @@ export const initialAccesses: AccessRecord[] = [
   },
   {
     id: 'acc-2',
-    qrId: 'QR002',
+    qrId: 'N7cR4mV8pL2xQ',
     equipeId: 'equipe-2',
     equipeNome: 'Equipe Verde',
     origem: 'manual',

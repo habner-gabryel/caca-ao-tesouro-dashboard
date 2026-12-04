@@ -44,9 +44,9 @@ export function TipsTable({ qrPublic, accesses, teams }: TipsTableProps) {
           <thead>
             <tr className="bg-slate-50 border-b border-slate-200">
               <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">ID</th>
+              <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Nome da dica</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Status</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-700">Texto da dica</th>
-              <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Canal</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Local</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Equipe que encontrou</th>
               <th className="px-4 py-3 text-left font-semibold text-slate-700 whitespace-nowrap">Horário</th>
@@ -65,6 +65,9 @@ export function TipsTable({ qrPublic, accesses, teams }: TipsTableProps) {
                 <td className="px-4 py-3 font-mono font-medium text-slate-900 whitespace-nowrap">
                   <Badge variant="info" size="sm">{qr.id}</Badge>
                 </td>
+                <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
+                  {qr.nomeDica || <em className="text-slate-400">Sem nome</em>}
+                </td>
                 <td className="px-4 py-3 whitespace-nowrap">
                   {lastAccess ? (
                     <Badge variant="success" size="sm">Acessado</Badge>
@@ -79,9 +82,6 @@ export function TipsTable({ qrPublic, accesses, teams }: TipsTableProps) {
                                     <em className="text-slate-400">Sem texto</em>
                                   )}
                                 </td>
-                <td className="px-4 py-3 text-slate-600 whitespace-nowrap font-mono">
-                  {qr.canalRadio ?? '-'}
-                </td>
                 <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
                   {qr.local ?? '-'}
                 </td>

@@ -26,7 +26,7 @@ export function AdminDashboardPage({ qrPublic, accesses, teams }: AdminDashboard
       <header className="mb-6 print:hidden">
         <div>
           <p className="section-kicker mb-3 text-indigo-600">Visão geral</p>
-          <h1 className="heading my-8 max-[1024px]:my-5 max-[1024px]:text-4xl text-4xl font-bold text-slate-900">
+          <h1 className="heading my-8 max-md:my-5 max-lg:text-4xl text-4xl font-bold text-slate-900">
             Dashboard
           </h1>
         </div>
@@ -40,7 +40,7 @@ export function AdminDashboardPage({ qrPublic, accesses, teams }: AdminDashboard
 
       <TipsTable qrPublic={qrPublic} accesses={accesses} teams={teams} />
 
-      <AccessList accesses={accesses} maxItems={6} title="Últimos acessos" />
+      <AccessList accesses={accesses} qrPublic={qrPublic} maxItems={6} title="Últimos acessos" />
     </>
   )
 }

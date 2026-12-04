@@ -1,0 +1,11 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Generate QR Hash",
+			"type": "shell",
+			"command": "npm run generate:qr-hash",
+			"isBackground": false
+		}
+	]
+}

@@ -28,7 +28,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       <aside className="aside-nav max-[740px]:border-r-0 max-[740px]:border-b print:hidden bg-white border-r border-slate-200">
         <div className="p-6">
           <p className="section-kicker mb-3 text-indigo-600 font-bold uppercase tracking-wide text-sm">Admin</p>
-          <h2 className="text-2xl font-bold text-slate-900 max-[1024px]:text-xl">
+          <h2 className="text-2xl font-bold text-slate-900 max-lg:text-xl">
             Caça ao Tesouro
           </h2>
         </div>

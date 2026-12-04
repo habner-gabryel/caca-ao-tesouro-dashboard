@@ -1,19 +1,23 @@
+export const qrPaths = ['Caminho 01', 'Caminho 02', 'Caminho 03'] as const
+
+export type QrPath = (typeof qrPaths)[number]
+
 export type FormState = {
-  id: string
   tipo: 'dica' | 'meme'
   local: string
-  canalRadio: string
+  nomeDica: string
   dicaTexto: string
+  caminho: QrPath | ''
   memeUrl: string
   ativo: boolean
 }
 
 export const defaultForm: FormState = {
-  id: 'QR004',
   tipo: 'dica',
   local: 'Pátio',
-  canalRadio: 'Canal 3',
+  nomeDica: '',
   dicaTexto: 'A pista está no ponto mais alto da área central.',
+  caminho: '',
   memeUrl: '',
   ativo: true,
 }
@@ -22,8 +26,9 @@ export type QrDocument = {
   id: string
   tipo: 'dica' | 'meme'
   local?: string
-  canalRadio?: string
+  nomeDica?: string
   dicaTexto?: string
+  caminho?: QrPath
   memeUrl?: string
   ativo: boolean
 }

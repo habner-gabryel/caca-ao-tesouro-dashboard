@@ -5,21 +5,31 @@ import { Select } from './ui/Select'
 import { Label } from './ui/Label'
 import { Button } from './ui/Button'
 import type { FormState } from '../types'
+import { qrPaths } from '../types'
 
 export interface QrFormProps {
   initialData?: Partial<FormState>
-  onSubmit: (data: FormState) => void
+  onSubmit: (formData: FormState) => void
   submitLabel?: string
   notice?: string
+  loading?: boolean
+  error?: string
 }
 
-export function QrForm({ initialData, onSubmit, submitLabel = 'Salvar QR', notice }: QrFormProps) {
+export function QrForm({
+  initialData,
+  onSubmit,
+  submitLabel = 'Gerar QR',
+  notice,
+  loading = false,
+  error,
+}: QrFormProps) {
   const [form, setForm] = useState<FormState>({
-    id: '',
     tipo: 'dica',
     local: 'Pátio',
-    canalRadio: 'Canal 3',
+    nomeDica: '',
     dicaTexto: 'A pista está no ponto mais alto da área central.',
+    caminho: '',
     memeUrl: '',
     ativo: true,
     ...initialData,
@@ -36,14 +46,6 @@ export function QrForm({ initialData, onSubmit, submitLabel = 'Salvar QR', notic
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Input
-        label="ID do QR"
-        id="qrId"
-        value={form.id}
-        onChange={(e) => handleChange('id', e.target.value)}
-        placeholder="QR001"
-      />
-
       <div>
         <Label htmlFor="tipo">Tipo</Label>
         <Select
@@ -60,17 +62,27 @@ export function QrForm({ initialData, onSubmit, submitLabel = 'Salvar QR', notic
       {form.tipo === 'dica' ? (
         <>
           <Input
-            label="Canal de rádio"
-            id="canalRadio"
-            value={form.canalRadio}
-            onChange={(e) => handleChange('canalRadio', e.target.value)}
-            placeholder="Canal 1"
+            label="Nome da Dica"
+            id="nomeDica"
+            value={form.nomeDica}
+            onChange={(e) => handleChange('nomeDica', e.target.value)}
+            placeholder="Ex.: Caminho do relógio"
+            required
+          />
+          <Select
+            id="caminho"
+            label="Caminho"
+            value={form.caminho}
+            onChange={(e) => handleChange('caminho', e.target.value)}
+            options={qrPaths.map((caminho) => ({ value: caminho, label: caminho }))}
+            placeholder="Selecione o caminho"
+            required
           />
           <div>
             <Label htmlFor="dicaTexto">Texto da dica</Label>
             <textarea
               id="dicaTexto"
-              className="input-field min-h-[120px] resize-y p-3 w-full"
+              className="input-field min-h-30 resize-y p-3 w-full"
               value={form.dicaTexto}
               onChange={(e) => handleChange('dicaTexto', e.target.value)}
               placeholder="Descreva a dica..."
@@ -109,11 +121,12 @@ export function QrForm({ initialData, onSubmit, submitLabel = 'Salvar QR', notic
         </Label>
       </div>
 
-      <Button type="submit" fullWidth size="lg">
+      <Button type="submit" fullWidth size="lg" disabled={loading}>
         {submitLabel}
       </Button>
 
       {notice && <p className="success-text text-center">{notice}</p>}
+      {error && <p className="error-text text-center" role="alert">{error}</p>}
     </form>
   )
 }

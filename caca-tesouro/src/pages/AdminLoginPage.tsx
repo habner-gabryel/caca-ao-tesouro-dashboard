@@ -36,9 +36,9 @@ export function AdminLoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center page p-6 bg-slate-50">
-      <Card padding="lg" className="w-full max-w-[440px]">
+      <Card padding="lg" className="w-full max-w-110">
         <p className="section-kicker mb-3 text-indigo-600">Painel administrativo</p>
-        <h1 className="heading my-8 max-[1024px]:my-5 max-[1024px]:text-4xl text-3xl font-bold text-slate-900">
+        <h1 className="heading my-8 max-lg:my-5 max-lg:text-4xl text-3xl font-bold text-slate-900">
           Entrar
         </h1>
         <form onSubmit={handleSubmit} className="space-y-4">
