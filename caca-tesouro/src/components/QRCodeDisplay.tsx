@@ -7,7 +7,7 @@ export interface QRCodeDisplayProps {
   showValue?: boolean
 }
 
-export function QRCodeDisplay({ value, size = 160, className = '', showValue = false }: QRCodeDisplayProps) {
+export function QRCodeDisplay({ value, size = 160, className = '' }: QRCodeDisplayProps) {
   return (
     <div className={`flex flex-col items-center gap-2 ${className}`}>
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">

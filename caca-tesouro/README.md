@@ -5,11 +5,11 @@ Aplicação React + Vite para exibir QR Codes públicos e acompanhar acessos em 
 ## Configuração do Firebase
 
 1. Crie um projeto Firebase e cadastre um app Web.
-2. Crie o banco Firestore em modo de produção.
-3. Publique as regras de [`firestore.rules`](../firestore.rules) no Firebase Console.
+2. Crie o banco Firestore em modo de produção e um bucket do Firebase Storage.
+3. Instale e autentique a Firebase CLI (`npm install -g firebase-tools` e `firebase login`). Na raiz do repositório, publique as regras: `firebase deploy --project <PROJECT_ID> --only firestore:rules,storage`. Se solicitado, permita que as regras do Storage consultem documentos do Firestore.
 4. Em **Authentication → Sign-in method**, ative **E-mail/senha**. O app não oferece cadastro; crie contas administrativas manualmente.
 5. Em **Authentication → Settings → Authorized domains**, adicione `habner-gabryel.github.io`.
-6. Copie `.env.example` para `.env.local` e preencha as seis variáveis `VITE_FIREBASE_*` com a configuração do app Web.
+6. Copie `.env.example` para `.env.local` e preencha as seis variáveis `VITE_FIREBASE_*` com a configuração do app Web, incluindo o bucket em `VITE_FIREBASE_STORAGE_BUCKET`.
 7. Cadastre equipes em `equipes`, usando o ID do documento como identificador e os campos `nome` (string) e `ativo` (boolean).
 8. Crie o primeiro usuário em **Authentication → Users**. Copie o UID e crie `admins/{UID}` no Firestore, por exemplo com `{}` como conteúdo.
 

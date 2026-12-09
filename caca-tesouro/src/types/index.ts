@@ -8,7 +8,7 @@ export type FormState = {
   nomeDica: string
   dicaTexto: string
   caminho: QrPath | ''
-  memeUrl: string
+  memeFile: File | null
   ativo: boolean
 }
 
@@ -18,7 +18,7 @@ export const defaultForm: FormState = {
   nomeDica: '',
   dicaTexto: 'A pista está no ponto mais alto da área central.',
   caminho: '',
-  memeUrl: '',
+  memeFile: null,
   ativo: true,
 }
 
@@ -29,7 +29,7 @@ export type QrDocument = {
   nomeDica?: string
   dicaTexto?: string
   caminho?: QrPath
-  memeUrl?: string
+  memeImageUrl?: string
   ativo: boolean
 }
 

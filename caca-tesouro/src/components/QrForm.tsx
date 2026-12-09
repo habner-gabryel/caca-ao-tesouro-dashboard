@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import { Input } from './ui/Input'
 import { Select } from './ui/Select'
 import { Label } from './ui/Label'
 import { Button } from './ui/Button'
 import type { FormState } from '../types'
 import { qrPaths } from '../types'
+import { validateMemeImageFile } from '../utils/memeImage'
 
 export interface QrFormProps {
   initialData?: Partial<FormState>
@@ -30,17 +31,33 @@ export function QrForm({
     nomeDica: '',
     dicaTexto: 'A pista está no ponto mais alto da área central.',
     caminho: '',
-    memeUrl: '',
+    memeFile: null,
     ativo: true,
     ...initialData,
   })
+  const [fileError, setFileError] = useState<string>()
 
-  const handleChange = (field: keyof FormState, value: string | boolean) => {
+  const handleChange = <Field extends keyof FormState>(field: Field, value: FormState[Field]) => {
     setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null
+    const validationError = file ? validateMemeImageFile(file) : undefined
+    if (validationError) event.currentTarget.value = ''
+    setFileError(validationError)
+    handleChange('memeFile', validationError ? null : file)
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (form.tipo === 'meme') {
+      const validationError = validateMemeImageFile(form.memeFile)
+      if (validationError) {
+        setFileError(validationError)
+        return
+      }
+    }
     onSubmit(form)
   }
 
@@ -73,7 +90,7 @@ export function QrForm({
             id="caminho"
             label="Caminho"
             value={form.caminho}
-            onChange={(e) => handleChange('caminho', e.target.value)}
+            onChange={(e) => handleChange('caminho', e.target.value as FormState['caminho'])}
             options={qrPaths.map((caminho) => ({ value: caminho, label: caminho }))}
             placeholder="Selecione o caminho"
             required
@@ -90,14 +107,29 @@ export function QrForm({
           </div>
         </>
       ) : (
-        <Input
-          label="URL do meme"
-          id="memeUrl"
-          type="url"
-          value={form.memeUrl}
-          onChange={(e) => handleChange('memeUrl', e.target.value)}
-          placeholder="https://exemplo.com/meme.jpg"
-        />
+        <div>
+          <Label htmlFor="memeFile">Arquivo do meme</Label>
+          <input
+            id="memeFile"
+            type="file"
+            accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
+            required
+            aria-describedby="memeFileHelp"
+            onChange={handleFileChange}
+            className="input-field w-full"
+          />
+          <p id="memeFileHelp" className="mt-1 text-sm text-slate-500">
+            JPG, JPEG, PNG ou GIF. Máximo de 5 MB.
+          </p>
+          {form.memeFile && (
+            <p className="mt-1 text-sm text-slate-600">{form.memeFile.name}</p>
+          )}
+          {fileError && (
+            <p className="error-text mt-2" role="alert">
+              {fileError}
+            </p>
+          )}
+        </div>
       )}
 
       <Input

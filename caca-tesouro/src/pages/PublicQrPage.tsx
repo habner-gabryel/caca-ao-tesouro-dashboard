@@ -301,12 +301,12 @@ export function PublicQrPage() {
                   {qr.dicaTexto || <em className="text-ink-muted">Sem texto</em>}
                 </HintCard>
               ) : (
-                <div className="hint-card aspect-video overflow-hidden" role="region" aria-label="Meme da pista">
-                  {qr.memeUrl ? (
+                <div className="hint-card meme-image-frame" role="region" aria-label="Meme da pista">
+                  {qr.memeImageUrl ? (
                     <img
-                      src={qr.memeUrl}
+                      src={qr.memeImageUrl}
                       alt="Meme da pista"
-                      className="h-full w-full object-contain"
+                      className="meme-image"
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center p-5 text-center text-ink-muted">

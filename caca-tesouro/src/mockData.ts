@@ -16,7 +16,7 @@ export type QrDocument = {
   nomeDica?: string
   dicaTexto?: string
   caminho?: QrPath
-  memeUrl?: string
+  memeImageUrl?: string
   ativo: boolean
 }
 
@@ -51,7 +51,7 @@ export const initialQrPublic: QrDocument[] = [
     id: 'N7cR4mV8pL2xQ',
     tipo: 'meme',
     local: 'Biblioteca',
-    memeUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
+    memeImageUrl: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=900&q=80',
     ativo: true,
   },
   {
