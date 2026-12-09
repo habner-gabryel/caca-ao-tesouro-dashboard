@@ -19,6 +19,9 @@ export function parseQrDocument(id: string, data: DocumentData): QrDocument {
     if (!isQrPath(data.caminho)) throw new Error(`Caminho inválido no QR Code: ${id}`)
     qr.caminho = data.caminho
   }
+  if (typeof data.memeImageKey === 'string' && data.memeImageKey.length > 0) {
+    qr.memeImageKey = data.memeImageKey
+  }
   if (typeof data.memeImageUrl === 'string') qr.memeImageUrl = data.memeImageUrl
 
   return qr

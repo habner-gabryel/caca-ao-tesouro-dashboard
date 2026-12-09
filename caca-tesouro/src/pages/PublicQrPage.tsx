@@ -4,6 +4,7 @@ import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, where } fr
 import { db } from '../firebase'
 import { parseQrDocument, parseTeam } from '../firestoreData'
 import type { QrDocument, Team } from '../types'
+import { getMemeImageUrl } from '../utils/memeImages'
 import { TeamSelect } from '../components/TeamSelect'
 import { Button } from '../components/ui/Button'
 import { isHashQRCode } from '../utils/generateQRHash'
@@ -114,6 +115,7 @@ export function PublicQrPage() {
   const currentQrResult = qrResult?.qrId === qrId ? qrResult : undefined
   const currentTeamResult = teamResult?.qrId === qrId ? teamResult : undefined
   const qr = currentQrResult?.qr
+  const memeImageSrc = qr ? getMemeImageUrl(qr.memeImageKey) ?? qr.memeImageUrl : undefined
   const teams = currentTeamResult?.teams ?? []
   const qrError = !db
     ? 'Firebase não está configurado.'
@@ -302,9 +304,9 @@ export function PublicQrPage() {
                 </HintCard>
               ) : (
                 <div className="hint-card meme-image-frame" role="region" aria-label="Meme da pista">
-                  {qr.memeImageUrl ? (
+                  {memeImageSrc ? (
                     <img
-                      src={qr.memeImageUrl}
+                      src={memeImageSrc}
                       alt="Meme da pista"
                       className="meme-image"
                     />

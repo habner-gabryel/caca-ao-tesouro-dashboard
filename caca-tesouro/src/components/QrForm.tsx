@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { Input } from './ui/Input'
 import { Select } from './ui/Select'
 import { Label } from './ui/Label'
 import { Button } from './ui/Button'
 import type { FormState } from '../types'
 import { qrPaths } from '../types'
-import { validateMemeImageFile } from '../utils/memeImage'
+import type { MemeImageAsset } from '../utils/memeImages'
 
 export interface QrFormProps {
+  availableMemeImages: MemeImageAsset[]
   initialData?: Partial<FormState>
   onSubmit: (formData: FormState) => void
   submitLabel?: string
@@ -18,6 +19,7 @@ export interface QrFormProps {
 }
 
 export function QrForm({
+  availableMemeImages,
   initialData,
   onSubmit,
   submitLabel = 'Gerar QR',
@@ -31,33 +33,30 @@ export function QrForm({
     nomeDica: '',
     dicaTexto: 'A pista está no ponto mais alto da área central.',
     caminho: '',
-    memeFile: null,
+    memeImageKey: '',
     ativo: true,
     ...initialData,
   })
-  const [fileError, setFileError] = useState<string>()
+  const [imageError, setImageError] = useState<string>()
+  const selectedMemeImageKey = availableMemeImages.some(
+    (image) => image.key === form.memeImageKey,
+  )
+    ? form.memeImageKey
+    : ''
 
   const handleChange = <Field extends keyof FormState>(field: Field, value: FormState[Field]) => {
     setForm((current) => ({ ...current, [field]: value }))
   }
 
-  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0] ?? null
-    const validationError = file ? validateMemeImageFile(file) : undefined
-    if (validationError) event.currentTarget.value = ''
-    setFileError(validationError)
-    handleChange('memeFile', validationError ? null : file)
-  }
-
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (form.tipo === 'meme') {
-      const validationError = validateMemeImageFile(form.memeFile)
-      if (validationError) {
-        setFileError(validationError)
+      if (!selectedMemeImageKey) {
+        setImageError('Selecione uma imagem disponível para o meme.')
         return
       }
     }
+    setImageError(undefined)
     onSubmit(form)
   }
 
@@ -107,29 +106,54 @@ export function QrForm({
           </div>
         </>
       ) : (
-        <div>
-          <Label htmlFor="memeFile">Arquivo do meme</Label>
-          <input
-            id="memeFile"
-            type="file"
-            accept=".jpg,.jpeg,.png,.gif,image/jpeg,image/png,image/gif"
-            required
-            aria-describedby="memeFileHelp"
-            onChange={handleFileChange}
-            className="input-field w-full"
-          />
-          <p id="memeFileHelp" className="mt-1 text-sm text-slate-500">
-            JPG, JPEG, PNG ou GIF. Máximo de 5 MB.
-          </p>
-          {form.memeFile && (
-            <p className="mt-1 text-sm text-slate-600">{form.memeFile.name}</p>
-          )}
-          {fileError && (
-            <p className="error-text mt-2" role="alert">
-              {fileError}
+        <fieldset aria-describedby="memeImageHelp">
+          <legend className="label-field mb-1 block text-sm font-medium text-slate-700">
+            Imagem do meme <span className="text-red-500" aria-hidden="true">*</span>
+          </legend>
+          {availableMemeImages.length > 0 ? (
+            <div className="grid max-h-96 grid-cols-2 gap-3 overflow-y-auto overscroll-contain sm:grid-cols-3">
+              {availableMemeImages.map((image) => (
+                <label
+                  key={image.key}
+                  className={`cursor-pointer overflow-hidden rounded-xl border p-2 ${
+                    selectedMemeImageKey === image.key
+                      ? 'border-indigo-600 ring-2 ring-indigo-200'
+                      : 'border-slate-200'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="memeImageKey"
+                    value={image.key}
+                    checked={selectedMemeImageKey === image.key}
+                    required
+                    onChange={(event) => handleChange('memeImageKey', event.currentTarget.value)}
+                    className="mb-2 h-4 w-4 accent-indigo-600"
+                  />
+                  <img
+                    src={image.src}
+                    alt={`Prévia de ${image.key}`}
+                    className="aspect-square w-full rounded-lg object-contain"
+                  />
+                  <span className="mt-2 block truncate text-xs text-slate-600">{image.key}</span>
+                </label>
+              ))}
+            </div>
+          ) : (
+            <p className="rounded-lg bg-slate-50 p-3 text-sm text-slate-600" role="status">
+              Nenhuma imagem disponível. Adicione arquivos em <code>src/assets/memes/</code> e
+              publique novamente.
             </p>
           )}
-        </div>
+          <p id="memeImageHelp" className="mt-1 text-sm text-slate-500">
+            JPG, JPEG, PNG ou GIF. Arquivos já associados por chave a um QR não aparecem aqui.
+          </p>
+          {imageError && (
+            <p className="error-text mt-2" role="alert">
+              {imageError}
+            </p>
+          )}
+        </fieldset>
       )}
 
       <Input

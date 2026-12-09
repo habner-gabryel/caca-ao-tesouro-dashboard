@@ -1,11 +1,10 @@
 import { useState } from 'react'
-import { deleteObject, getDownloadURL, ref, uploadBytes, type StorageReference } from 'firebase/storage'
-import { db, storage } from '../firebase'
+import { db } from '../firebase'
 import type { FormState, QrDocument } from '../types'
 import { QrForm } from '../components/QrForm'
 import { Card } from '../components/ui/Card'
 import { criarQRCode } from '../utils/generateQRHash'
-import { getMemeImageMetadata, validateMemeImageFile } from '../utils/memeImage'
+import { getAvailableMemeImages } from '../utils/memeImages'
 
 interface AdminQrPageProps {
   qrCodes: QrDocument[]
@@ -15,13 +14,12 @@ export function AdminQrPage({ qrCodes }: AdminQrPageProps) {
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>()
+  const availableMemeImages = getAvailableMemeImages(qrCodes)
 
   const handleSubmit = async (formData: FormState) => {
     setLoading(true)
     setError(undefined)
     setNotice('')
-    let uploadedReference: StorageReference | undefined
-    let shouldDeleteUploadedFile = false
 
     try {
       let qrData: Omit<QrDocument, 'id'>
@@ -42,40 +40,24 @@ export function AdminQrPage({ qrCodes }: AdminQrPageProps) {
           ativo: formData.ativo,
         }
       } else {
-        const fileError = validateMemeImageFile(formData.memeFile)
-        if (fileError) throw new Error(fileError)
-        if (!formData.memeFile) throw new Error('Selecione uma imagem para o meme.')
-        if (!storage) throw new Error('Firebase Storage não está configurado.')
-
-        const { extension, contentType } = getMemeImageMetadata(formData.memeFile)
-        uploadedReference = ref(storage, `qr-memes/${crypto.randomUUID()}.${extension}`)
-        await uploadBytes(uploadedReference, formData.memeFile, { contentType })
-        shouldDeleteUploadedFile = true
-        const memeImageUrl = await getDownloadURL(uploadedReference)
+        const selectedImage = availableMemeImages.find(
+          (image) => image.key === formData.memeImageKey,
+        )
+        if (!selectedImage) throw new Error('Selecione uma imagem ainda não usada em outro QR Code.')
 
         qrData = {
           tipo: formData.tipo,
           local: formData.local,
-          memeImageUrl,
+          memeImageKey: selectedImage.key,
           ativo: formData.ativo,
         }
       }
       if (!db) throw new Error('Firebase não está configurado.')
       await criarQRCode(db, qrData, new Set(qrCodes.map((qr) => qr.id)))
 
-      shouldDeleteUploadedFile = false
       setNotice('QR salvo com sucesso.')
     } catch (err: unknown) {
-      let message = err instanceof Error ? err.message : 'Erro ao salvar QR'
-      if (shouldDeleteUploadedFile && uploadedReference) {
-        try {
-          await deleteObject(uploadedReference)
-        } catch (cleanupError: unknown) {
-          const cleanupMessage =
-            cleanupError instanceof Error ? cleanupError.message : 'erro desconhecido'
-          message += ` O arquivo enviado não pôde ser removido: ${cleanupMessage}`
-        }
-      }
+      const message = err instanceof Error ? err.message : 'Erro ao salvar QR'
       setError(message)
       setNotice('')
     } finally {
@@ -95,7 +77,13 @@ export function AdminQrPage({ qrCodes }: AdminQrPageProps) {
       </header>
 
       <Card padding="lg" className="max-w-xl print:hidden">
-        <QrForm onSubmit={handleSubmit} notice={notice} loading={loading} error={error} />
+        <QrForm
+          availableMemeImages={availableMemeImages}
+          onSubmit={handleSubmit}
+          notice={notice}
+          loading={loading}
+          error={error}
+        />
       </Card>
 
       <section className="mt-8 print:hidden">

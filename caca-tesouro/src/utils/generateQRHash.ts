@@ -65,6 +65,9 @@ function publicQrDocument(qr: QrDocument): Omit<QrDocument, 'id' | 'local'> {
           dicaTexto: qr.dicaTexto,
           caminho: qr.caminho,
         }
-      : { memeImageUrl: qr.memeImageUrl }),
+      : {
+          ...(qr.memeImageKey ? { memeImageKey: qr.memeImageKey } : {}),
+          ...(qr.memeImageUrl ? { memeImageUrl: qr.memeImageUrl } : {}),
+        }),
   }
 }
