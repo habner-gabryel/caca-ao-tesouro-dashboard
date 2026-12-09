@@ -6,9 +6,9 @@ import type { QrDocument, Team, AccessRecord } from '../types'
 import { TeamSelect } from '../components/TeamSelect'
 import { Button } from '../components/ui/Button'
 import { isHashQRCode } from '../utils/generateQRHash'
-import Garrafa from '../components/animated-items/garrafa'
-import Polvo from '../components/animated-items/polvo'
-import RosaVentos from '../components/animated-items/rosa-ventos'
+import Garrafa from '../components/imagens/garrafa'
+import Polvo from '../components/imagens/polvo'
+import RosaVentos from '../components/imagens/rosa-ventos'
 
 interface PublicQrPageProps {
   qrPublic: QrDocument[]
@@ -64,18 +64,15 @@ function FooterNote({ children }: { children: React.ReactNode }) {
 function SeaHeader({ caminho, tipo }: { caminho?: string; tipo: 'dica' | 'meme' }) {
   return (
     <header className="sea-header relative min-h-52 overflow-hidden rounded-t-card">
-      <Polvo />
-      <RosaVentos />
-      <Garrafa />
       <div className="relative z-10 flex min-h-52 flex-col items-center justify-end p-6 text-center text-cream">
         <p className="text-brass text-xs font-bold tracking-widest uppercase mb-2">
-          EXPEDIÇÃO · ILHA DO TESOURO
+          EXPEDIÇÃO · TESOURO DAS EJS
         </p>
         <h1 className="max-w-[90%] text-2xl font-bold tracking-tight sm:text-3xl">
-          Um novo sinal no mapa
+          Uma nova pista aguarda sua tripulação.
         </h1>
         <p className="mt-2 max-w-[32ch] text-sm text-cream/80">
-          Siga as marcas do mapa com sua tripulação.
+          Siga as dicas com seu time e encontre o tesouro antes que os outros times o encontrem.
         </p>
         {tipo === 'dica' && caminho && (
           <BadgePath>{caminho}</BadgePath>
@@ -157,8 +154,11 @@ export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps
   }
 
   return (
-    <main className="page-treasure relative isolate flex min-h-dvh items-center justify-center overflow-hidden p-4 sm:p-8">
+    <main className="page-treasure relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden p-4 sm:p-8">
       <div className="ondas" aria-hidden="true" />
+      <RosaVentos />
+      <Polvo />
+      <Garrafa />
       <article className="card-parchment relative z-10 w-full max-w-lg overflow-hidden animate-pop">
         <SeaHeader caminho={qr.caminho} tipo={qr.tipo} />
 

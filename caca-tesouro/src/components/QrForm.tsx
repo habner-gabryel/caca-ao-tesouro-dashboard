@@ -116,7 +116,7 @@ export function QrForm({
           onChange={(e) => handleChange('ativo', e.target.checked)}
           className="w-4 h-4 text-indigo-600 border-slate-300 rounded focus:ring-indigo-500"
         />
-        <Label htmlFor="ativo" className="mb-0 cursor-pointer text-nav">
+        <Label htmlFor="ativo" className="mb-0 cursor-pointer text-nav-text">
           QR ativo
         </Label>
       </div>
