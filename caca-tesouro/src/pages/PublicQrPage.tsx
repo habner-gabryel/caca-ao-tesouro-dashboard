@@ -17,13 +17,13 @@ const getTeamColorClass = (teamName: string) => {
     case 'equipe-1':
       return baseStyle + ' text-blue-600 bg-blue-50 border-blue-200'
     case 'equipe-2':
-      return baseStyle + ' text-green-600 bg-green-50 border-green-200'
-    case 'equipe-3':
       return baseStyle + ' text-red-600 bg-red-50 border-red-200'
+    case 'equipe-3':
+      return baseStyle + ' text-green-600 bg-green-50 border-green-200'
     case 'equipe-4':
-      return baseStyle + ' text-orange-600 bg-orange-50 border-orange-200'
+      return baseStyle + ' text-yellow-600 bg-yellow-50 border-yellow-200'
     default:
-      return baseStyle + ' text-slate-600 bg-slate-50 border-slate-200'
+      return baseStyle + ' text-pink-600 bg-pink-50 border-pink-200'
   }
 }
 

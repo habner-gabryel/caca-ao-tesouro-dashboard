@@ -31,11 +31,7 @@ export function PrintQrPage({ qrPublic }: PrintQrPageProps) {
         {activeQrs.map((qr) => (
           <Card key={qr.id} variant="bordered" padding="md" className="print-card flex flex-col items-center">
             <QRCodeDisplay value={`${baseUrl}${qr.id}`} size={160} showValue />
-            {qr.tipo === 'dica' && qr.nomeDica && (
-              <span className="mt-2 text-center font-semibold text-slate-900">{qr.nomeDica}</span>
-            )}
             <span className="font-bold text-slate-900 mt-2">{qr.id}</span>
-            <span className="text-xs text-slate-500 capitalize">{qr.tipo}</span>
           </Card>
         ))}
       </section>

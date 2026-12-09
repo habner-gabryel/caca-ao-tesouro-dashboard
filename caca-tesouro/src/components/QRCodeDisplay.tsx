@@ -13,7 +13,7 @@ export function QRCodeDisplay({ value, size = 160, className = '', showValue = f
       <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
         <QRCodeSVG value={value} size={size} />
       </div>
-      {showValue && <span className="font-mono text-sm text-slate-600 break-all text-center">{value}</span>}
+      <span className="font-mono text-sm text-slate-600 break-all text-center">Caça ao Tesouro - Empresas Juniores</span>
     </div>
   )
 }
