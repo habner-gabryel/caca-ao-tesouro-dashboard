@@ -1,17 +1,15 @@
 import { useState } from 'react'
 import { db } from '../firebase'
-import type { QrDocument, FormState, AccessRecord } from '../types'
+import type { FormState, QrDocument } from '../types'
 import { QrForm } from '../components/QrForm'
 import { Card } from '../components/ui/Card'
 import { criarQRCode } from '../utils/generateQRHash'
 
 interface AdminQrPageProps {
-  qrPublic: QrDocument[]
-  setQrPublic: React.Dispatch<React.SetStateAction<QrDocument[]>>
-  setAccesses: React.Dispatch<React.SetStateAction<AccessRecord[]>>
+  qrCodes: QrDocument[]
 }
 
-export function AdminQrPage({ qrPublic, setQrPublic, setAccesses }: AdminQrPageProps) {
+export function AdminQrPage({ qrCodes }: AdminQrPageProps) {
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | undefined>()
@@ -47,20 +45,8 @@ export function AdminQrPage({ qrPublic, setQrPublic, setAccesses }: AdminQrPageP
           ativo: formData.ativo,
         }
       }
-      const nextQr = await criarQRCode(db, qrData, new Set(qrPublic.map((qr) => qr.id)))
-      setQrPublic((current) => [nextQr, ...current])
-
-      if (formData.tipo === 'dica') {
-        const access: AccessRecord = {
-          id: `manual-${Date.now()}`,
-          qrId: nextQr.id,
-          equipeId: 'equipe-1',
-          equipeNome: 'Equipe Azul',
-          origem: 'manual',
-          timestamp: new Date().toISOString(),
-        }
-        setAccesses((current) => [access, ...current])
-      }
+      if (!db) throw new Error('Firebase não está configurado.')
+      await criarQRCode(db, qrData, new Set(qrCodes.map((qr) => qr.id)))
 
       setNotice('QR salvo com sucesso.')
     } catch (err: unknown) {
@@ -85,6 +71,24 @@ export function AdminQrPage({ qrPublic, setQrPublic, setAccesses }: AdminQrPageP
       <Card padding="lg" className="max-w-xl print:hidden">
         <QrForm onSubmit={handleSubmit} notice={notice} loading={loading} error={error} />
       </Card>
+
+      <section className="mt-8 print:hidden">
+        <h2 className="mb-4 text-xl font-semibold text-slate-900">QR Codes salvos</h2>
+        {qrCodes.length === 0 ? (
+          <Card padding="md">
+            <p className="text-slate-500">Nenhum QR Code cadastrado.</p>
+          </Card>
+        ) : (
+          <ul className="space-y-2">
+            {qrCodes.map((qr) => (
+              <li key={qr.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+                <span className="font-mono text-sm text-slate-700">{qr.id}</span>
+                <span className="text-sm text-slate-500">{qr.ativo ? 'Ativo' : 'Inativo'}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   )
 }

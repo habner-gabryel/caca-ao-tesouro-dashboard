@@ -28,14 +28,13 @@ export function isHashQRCode(value: string): boolean {
 }
 
 export async function criarQRCode(
-  db: Firestore | null,
+  db: Firestore,
   data: Omit<QrDocument, 'id'>,
   existingIds: ReadonlySet<string>,
 ): Promise<QrDocument> {
   for (;;) {
     const qr: QrDocument = { ...data, id: gerarHash() }
     if (existingIds.has(qr.id)) continue
-    if (!db) return qr
 
     const saved = await runTransaction(db, async (transaction) => {
       const qrRef = doc(db, 'qrCodes', qr.id)
@@ -48,16 +47,24 @@ export async function criarQRCode(
       if (qrSnapshot.exists() || publicSnapshot.exists()) return false
 
       transaction.set(qrRef, qr)
-      transaction.set(publicRef, {
-        tipo: qr.tipo,
-        ...(qr.tipo === 'dica'
-          ? { nomeDica: qr.nomeDica, caminho: qr.caminho }
-          : { memeUrl: qr.memeUrl }),
-        ativo: qr.ativo,
-      })
+      transaction.set(publicRef, publicQrDocument(qr))
       return true
     })
 
     if (saved) return qr
+  }
+}
+
+function publicQrDocument(qr: QrDocument): Omit<QrDocument, 'id' | 'local'> {
+  return {
+    tipo: qr.tipo,
+    ativo: qr.ativo,
+    ...(qr.tipo === 'dica'
+      ? {
+          nomeDica: qr.nomeDica,
+          dicaTexto: qr.dicaTexto,
+          caminho: qr.caminho,
+        }
+      : { memeUrl: qr.memeUrl }),
   }
 }

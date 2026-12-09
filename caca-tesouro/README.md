@@ -1,36 +1,54 @@
-# Caça ao Tesouro Dashboard
+# Caça ao Tesouro
 
-Aplicação React para o fluxo de QR Code, painel administrativo e impressão em ambiente GitHub Pages.
+Aplicação React + Vite para exibir QR Codes públicos e acompanhar acessos em um painel administrativo. Firestore compartilha QR Codes, equipes e acessos entre dispositivos.
 
-## Visão geral
+## Configuração do Firebase
 
-A estrutura inicial já contempla:
+1. Crie um projeto Firebase e cadastre um app Web.
+2. Crie o banco Firestore em modo de produção.
+3. Publique as regras de [`firestore.rules`](../firestore.rules) no Firebase Console.
+4. Em **Authentication → Sign-in method**, ative **E-mail/senha**. O app não oferece cadastro; crie contas administrativas manualmente.
+5. Em **Authentication → Settings → Authorized domains**, adicione `habner-gabryel.github.io`.
+6. Copie `.env.example` para `.env.local` e preencha as seis variáveis `VITE_FIREBASE_*` com a configuração do app Web.
+7. Cadastre equipes em `equipes`, usando o ID do documento como identificador e os campos `nome` (string) e `ativo` (boolean).
+8. Crie o primeiro usuário em **Authentication → Users**. Copie o UID e crie `admins/{UID}` no Firestore, por exemplo com `{}` como conteúdo.
 
-- roteamento com `HashRouter` para funcionar no GitHub Pages;
-- página pública para leitura do QR e confirmação de equipe;
-- painel administrativo com login e dashboard básico;
-- gestão de QR Codes com condicional de tipo (`dica` ou `meme`);
-- tela de impressão com `QRCodeSVG`.
+Para adicionar outro administrador, crie usuário no Authentication e depois seu documento `admins/{UID}`. Uma conta autenticada sem esse documento não acessa o painel nem os dados administrativos.
 
-## Configuração local
+### Visibilidade pública
 
-1. Copie o arquivo `.env.example` para `.env.local`.
-2. Preencha as variáveis Firebase com o prefixo `VITE_`.
-3. Rode:
+O documento `qrPublic/{id}` contém somente os campos necessários ao QR público, inclusive texto da dica. Qualquer pessoa com o link poderá ler esses dados diretamente; escolher equipe controla a apresentação da tela, não protege a dica. `qrCodes/{id}`, gravações de equipes e acessos permanecem protegidos pelas regras. A leitura de nomes de equipe é pública para preencher a seleção. As regras validam cada gravação pública de acesso, mas não aplicam limite de frequência; monitore uso e cobrança do Firestore.
 
-```bash
-npm install
+## Desenvolvimento local
+
+```powershell
+cd caca-tesouro
+npm ci
 npm run dev
 ```
 
-## Build
+`.env.local` é ignorado pelo Git. Sem configuração Firebase, o app mostra erro e não abre o painel em modo demo.
 
-```bash
+## GitHub Pages
+
+O workflow [`deploy.yml`](../.github/workflows/deploy.yml) compila `caca-tesouro/` e publica `caca-tesouro/dist`. Em **Settings → Pages**, selecione **GitHub Actions** como fonte.
+
+Em **Settings → Secrets and variables → Actions → Variables**, crie:
+
+- `VITE_FIREBASE_API_KEY`
+- `VITE_FIREBASE_AUTH_DOMAIN`
+- `VITE_FIREBASE_PROJECT_ID`
+- `VITE_FIREBASE_STORAGE_BUCKET`
+- `VITE_FIREBASE_MESSAGING_SENDER_ID`
+- `VITE_FIREBASE_APP_ID`
+
+Esses valores de configuração ficam no bundle do navegador por exigência do Vite. Eles não são senhas; as regras Firestore e o Firebase Authentication protegem os dados. Não coloque credenciais de serviço ou chaves privadas em variáveis `VITE_*`.
+
+O app usa `HashRouter` e a base `/caca-ao-tesouro-dashboard/`. QR Codes impressos apontam para `https://habner-gabryel.github.io/caca-ao-tesouro-dashboard/#/q/{id}`.
+
+## Verificação local
+
+```powershell
 npm run build
+npm run lint
 ```
-
-## Deploy no GitHub Pages
-
-A base do Vite já foi configurada para o repositório `caca-ao-tesouro-dashboard`, e o `HashRouter` evita problemas de roteamento em páginas estáticas.
-
-Para produção, as variáveis do Firebase devem ser injetadas via secrets no GitHub Actions conforme o plano de deploy do projeto.

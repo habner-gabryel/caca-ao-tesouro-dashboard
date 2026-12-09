@@ -1,0 +1,65 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function validPublicAccess() {
+      let access = request.resource.data;
+      let qrPath = /databases/$(database)/documents/qrPublic/$(access.qrId);
+      let teamPath = /databases/$(database)/documents/equipes/$(access.equipeId);
+
+      return access.keys().hasOnly([
+          'qrId', 'equipeId', 'equipeNome', 'origem', 'timestamp'
+        ])
+        && access.keys().hasAll([
+          'qrId', 'equipeId', 'equipeNome', 'origem', 'timestamp'
+        ])
+        && access.qrId is string
+        && access.qrId.size() == 13
+        && access.equipeId is string
+        && access.equipeId.size() <= 64
+        && access.equipeNome is string
+        && access.equipeNome.size() <= 80
+        && access.origem == 'qr'
+        && access.timestamp == request.time
+        && exists(qrPath)
+        && get(qrPath).data.ativo == true
+        && exists(teamPath)
+        && get(teamPath).data.ativo == true
+        && get(teamPath).data.nome == access.equipeNome;
+    }
+
+    match /admins/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /equipes/{teamId} {
+      allow get, list: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /qrPublic/{qrId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /qrCodes/{qrId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /acessos/{accessId} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || validPublicAccess();
+    }
+  }
+}

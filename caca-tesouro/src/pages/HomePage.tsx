@@ -10,14 +10,9 @@ export function HomePage() {
           Dashboard do evento e QR público
         </h1>
         <p className="section-description text-slate-600 text-lg leading-relaxed mb-8">
-          A experiência pública leva o participante ao QR e o painel administrativo acompanha os acessos em tempo real.
+          Acesse um QR Code fornecido pelo organizador ou entre no painel administrativo.
         </p>
         <div className="flex flex-wrap gap-3">
-          <Link to="/q/aB3xY9zK2mP5q">
-            <Button variant="primary" size="lg">
-              Abrir QR demo
-            </Button>
-          </Link>
           <Link to="/admin/login">
             <Button variant="outline" size="lg">
               Login admin

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signInWithEmailAndPassword } from 'firebase/auth'
 import { auth } from '../firebase'
@@ -8,29 +8,29 @@ import { Card } from '../components/ui/Card'
 
 export function AdminLoginPage() {
   const navigate = useNavigate()
-  const [email, setEmail] = useState('admin@demo.local')
-  const [password, setPassword] = useState('123456')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    if (!auth) {
-      navigate('/admin', { replace: true })
-    }
-  }, [navigate])
+  const [loading, setLoading] = useState(false)
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
 
     if (!auth) {
-      navigate('/admin', { replace: true })
+      setError('Firebase não está configurado. Configure as variáveis VITE_FIREBASE_*.')
       return
     }
 
+    setError('')
+    setLoading(true)
     try {
       await signInWithEmailAndPassword(auth, email, password)
       navigate('/admin', { replace: true })
-    } catch {
-      setError('Credenciais inválidas. Em ambiente local, use a demo admin do projeto.')
+    } catch (loginError) {
+      const details = loginError instanceof Error ? ` ${loginError.message}` : ''
+      setError(`Não foi possível entrar.${details}`)
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -41,6 +41,11 @@ export function AdminLoginPage() {
         <h1 className="heading my-8 max-lg:my-5 max-lg:text-4xl text-3xl font-bold text-slate-900">
           Entrar
         </h1>
+        {!auth && (
+          <p className="error-text mb-4" role="alert">
+            Firebase não está configurado. Configure as variáveis VITE_FIREBASE_*.
+          </p>
+        )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <Input
             label="E-mail"
@@ -49,6 +54,7 @@ export function AdminLoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
+            required
           />
 
           <Input
@@ -58,10 +64,11 @@ export function AdminLoginPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="current-password"
+            required
           />
 
-          <Button type="submit" fullWidth size="lg" className="mt-2">
-            Entrar
+          <Button type="submit" fullWidth size="lg" className="mt-2" disabled={!auth || loading}>
+            {loading ? 'Entrando...' : 'Entrar'}
           </Button>
         </form>
 

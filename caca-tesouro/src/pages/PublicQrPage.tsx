@@ -1,20 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { addDoc, collection } from 'firebase/firestore'
-import { db, isFirebaseConfigured } from '../firebase'
-import type { QrDocument, Team, AccessRecord } from '../types'
+import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore'
+import { db } from '../firebase'
+import { parseQrDocument, parseTeam } from '../firestoreData'
+import type { QrDocument, Team } from '../types'
 import { TeamSelect } from '../components/TeamSelect'
 import { Button } from '../components/ui/Button'
 import { isHashQRCode } from '../utils/generateQRHash'
 import Garrafa from '../components/imagens/garrafa'
 import Polvo from '../components/imagens/polvo'
 import RosaVentos from '../components/imagens/rosa-ventos'
-
-interface PublicQrPageProps {
-  qrPublic: QrDocument[]
-  teams: Team[]
-  setAccesses: React.Dispatch<React.SetStateAction<AccessRecord[]>>
-}
 
 const getTeamColorClass = (teamName: string) => {
   const baseStyle = 'px-2 py-1 rounded-full text-sm font-semibold border'
@@ -95,61 +90,147 @@ function InvalidQr() {
   )
 }
 
-export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps) {
-  const { qrId = '' } = useParams()
-  const [selectedTeam, setSelectedTeam] = useState('')
-  const [registered, setRegistered] = useState(false)
-  const [errorMessage, setErrorMessage] = useState('')
+interface QrLoadResult {
+  qrId: string
+  qr?: QrDocument
+  error: string
+}
 
-  const qr = useMemo(
-    () => isHashQRCode(qrId) ? qrPublic.find((item) => item.id === qrId && item.ativo) : undefined,
-    [qrId, qrPublic],
-  )
+interface TeamLoadResult {
+  qrId: string
+  teams: Team[]
+  error: string
+}
+
+export function PublicQrPage() {
+  const { qrId = '' } = useParams()
+  const [qrResult, setQrResult] = useState<QrLoadResult>()
+  const [teamResult, setTeamResult] = useState<TeamLoadResult>()
+  const [teamSelection, setTeamSelection] = useState({ qrId: '', teamId: '' })
+  const [registeredQrId, setRegisteredQrId] = useState('')
+  const [submitError, setSubmitError] = useState({ qrId: '', message: '' })
+  const [savingQrId, setSavingQrId] = useState('')
+  const validId = isHashQRCode(qrId)
+  const currentQrResult = qrResult?.qrId === qrId ? qrResult : undefined
+  const currentTeamResult = teamResult?.qrId === qrId ? teamResult : undefined
+  const qr = currentQrResult?.qr
+  const teams = currentTeamResult?.teams ?? []
+  const qrError = !db
+    ? 'Firebase não está configurado.'
+    : currentQrResult?.error ?? ''
+  const teamsError = currentTeamResult?.error ?? ''
+  const loading = Boolean(db) && validId && (!currentQrResult || !currentTeamResult)
+  const selectedTeam = teamSelection.qrId === qrId ? teamSelection.teamId : ''
+  const registered = registeredQrId === qrId
+  const errorMessage = submitError.qrId === qrId ? submitError.message : ''
+  const saving = savingQrId === qrId
+
+  useEffect(() => {
+    if (!db || !validId) return
+
+    const stopQr = onSnapshot(
+      doc(db, 'qrPublic', qrId),
+      (snapshot) => {
+        try {
+          setQrResult({
+            qrId,
+            qr: snapshot.exists() ? parseQrDocument(snapshot.id, snapshot.data()) : undefined,
+            error: '',
+          })
+        } catch (error) {
+          setQrResult({
+            qrId,
+            error: error instanceof Error ? error.message : 'Falha ao carregar o QR Code.',
+          })
+        }
+      },
+      (error) => {
+        setQrResult({ qrId, error: `Falha ao carregar o QR Code: ${error.message}` })
+      },
+    )
+    const stopTeams = onSnapshot(
+      query(collection(db, 'equipes'), where('ativo', '==', true)),
+      (snapshot) => {
+        try {
+          setTeamResult({
+            qrId,
+            teams: snapshot.docs.map((item) => parseTeam(item.id, item.data())),
+            error: '',
+          })
+        } catch (error) {
+          setTeamResult({
+            qrId,
+            teams: [],
+            error: error instanceof Error ? error.message : 'Falha ao carregar equipes.',
+          })
+        }
+      },
+      (error) => {
+        setTeamResult({ qrId, teams: [], error: `Falha ao carregar equipes: ${error.message}` })
+      },
+    )
+
+    return () => {
+      stopQr()
+      stopTeams()
+    }
+  }, [qrId, validId])
 
   const handleRegister = async () => {
     if (!selectedTeam || !qr) {
-      setErrorMessage('Selecione uma equipe válida para continuar.')
+      setSubmitError({ qrId, message: 'Selecione uma equipe válida para continuar.' })
       return
     }
 
-    const team = teams.find((item) => item.id === selectedTeam)
+    const team = teams.find((item) => item.id === selectedTeam && item.ativo)
     if (!team) {
-      setErrorMessage('Equipe não encontrada.')
+      setSubmitError({ qrId, message: 'Equipe não encontrada.' })
       return
     }
 
-    const access: AccessRecord = {
-      id: `acc-${Date.now()}`,
-      qrId: qr.id,
-      equipeId: team.id,
-      equipeNome: team.nome,
-      origem: 'qr',
-      timestamp: new Date().toISOString(),
+    setSubmitError({ qrId, message: '' })
+    if (!db) {
+      setSubmitError({ qrId, message: 'Firebase não está configurado.' })
+      return
     }
 
-    setAccesses((current) => [access, ...current])
-    setErrorMessage('')
-
-    if (db && isFirebaseConfigured) {
-      try {
-        await addDoc(collection(db, 'acessos'), {
-          qrId: access.qrId,
-          equipeId: access.equipeId,
-          equipeNome: access.equipeNome,
-          origem: access.origem,
-          timestamp: new Date(),
-        })
-      } catch {
-        setErrorMessage('Acesso registrado localmente, mas a sincronização com o Firebase falhou.')
-      }
+    setSavingQrId(qrId)
+    try {
+      await addDoc(collection(db, 'acessos'), {
+        qrId: qr.id,
+        equipeId: team.id,
+        equipeNome: team.nome,
+        origem: 'qr',
+        timestamp: serverTimestamp(),
+      })
+      setRegisteredQrId(qrId)
+    } catch (error) {
+      const details = error instanceof Error ? ` ${error.message}` : ''
+      setSubmitError({ qrId, message: `Não foi possível registrar o acesso.${details}` })
+    } finally {
+      setSavingQrId('')
     }
-
-    setRegistered(true)
   }
 
-  const team = teams.find((t) => t.id === selectedTeam)
+  const team = teams.find((item) => item.id === selectedTeam)
 
-  if (!qr) {
+  if (loading) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center p-6 text-slate-600">
+        Carregando QR Code...
+      </main>
+    )
+  }
+
+  if (qrError || teamsError) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center p-6">
+        <p className="error-text text-center" role="alert">{qrError || teamsError}</p>
+      </main>
+    )
+  }
+
+  if (!qr || !qr.ativo) {
     return <InvalidQr />
   }
 
@@ -174,10 +255,15 @@ export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps
               <TeamSelect
                 teams={teams}
                 value={selectedTeam}
-                onChange={setSelectedTeam}
+                onChange={(teamId) => setTeamSelection({ qrId, teamId })}
                 error={errorMessage}
                 label="Sua equipe"
               />
+              {teams.length === 0 && (
+                <p className="mt-3 text-center text-sm text-trail" role="alert">
+                  Nenhuma equipe ativa está configurada.
+                </p>
+              )}
 
               <Button
                 type="button"
@@ -185,9 +271,9 @@ export function PublicQrPage({ qrPublic, teams, setAccesses }: PublicQrPageProps
                 size="lg"
                 className="mt-5"
                 onClick={handleRegister}
-                disabled={!selectedTeam}
+                disabled={!selectedTeam || saving}
               >
-                Revelar pista
+                {saving ? 'Registrando...' : 'Revelar pista'}
               </Button>
 
               <p className="form-note">A dica aparece depois do registro.</p>

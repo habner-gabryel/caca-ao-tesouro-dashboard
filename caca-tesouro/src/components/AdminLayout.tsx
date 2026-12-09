@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { signOut } from 'firebase/auth'
+import { useState } from 'react'
 import { auth } from '../firebase'
 import { Button } from './ui/Button'
 
@@ -9,12 +10,20 @@ interface AdminLayoutProps {
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const navigate = useNavigate()
+  const [error, setError] = useState('')
 
   const handleLogout = async () => {
-    if (auth) {
-      await signOut(auth)
+    if (!auth) {
+      setError('Firebase não está configurado.')
+      return
     }
-    navigate('/admin/login', { replace: true })
+
+    try {
+      await signOut(auth)
+      navigate('/admin/login', { replace: true })
+    } catch (logoutError) {
+      setError(logoutError instanceof Error ? logoutError.message : 'Falha ao encerrar sessão.')
+    }
   }
 
   const navItems = [
@@ -56,6 +65,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       </aside>
 
       <main className="p-8 max-[740px]:px-4 max-[740px]:pt-5 max-[740px]:pb-10 bg-slate-50 min-h-screen">
+        {error && <p className="error-text mb-4" role="alert">{error}</p>}
         {children}
       </main>
     </div>
