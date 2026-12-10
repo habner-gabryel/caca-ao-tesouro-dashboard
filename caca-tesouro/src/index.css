@@ -447,6 +447,44 @@
   object-fit: contain;
 }
 
+.confetti-overlay {
+  position: fixed;
+  z-index: 50;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -1rem;
+  width: 0.55rem;
+  height: 0.9rem;
+  border-radius: 0.15rem;
+  background-color: var(--color-brass);
+  animation: confetti-fall 3.6s linear both;
+}
+
+.confetti-piece:nth-child(3n) {
+  background-color: var(--color-trail);
+}
+
+.confetti-piece:nth-child(3n + 1) {
+  background-color: #3b82f6;
+}
+
+.confetti-piece:nth-child(4n) {
+  width: 0.4rem;
+  height: 0.7rem;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translate3d(2rem, 110vh, 0) rotate(720deg);
+    opacity: 0;
+  }
+}
+
 @keyframes flutuar-suave {
   0%, 100% {
     transform: translateY(0);
@@ -477,6 +515,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .confetti-overlay {
+    display: none;
+  }
+
   .polvo-container {
     animation: none;
     transform: translate(calc(0px - clamp(5rem, 38vw, 11rem)), calc(0px - clamp(3.5rem, 10vh, 5rem))) rotate(-4deg);

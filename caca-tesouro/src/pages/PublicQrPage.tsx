@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { addDoc, collection, doc, onSnapshot, query, serverTimestamp, where } from 'firebase/firestore'
 import { db } from '../firebase'
@@ -11,6 +11,12 @@ import { isHashQRCode } from '../utils/generateQRHash'
 import Garrafa from '../components/imagens/garrafa'
 import Polvo from '../components/imagens/polvo'
 import RosaVentos from '../components/imagens/rosa-ventos'
+
+const memeAudioUrls = Object.values(import.meta.glob<string>(
+  '../assets/audios/*.mp3',
+  { eager: true, query: '?url', import: 'default' },
+))
+const memeAudioIntervalMs = 15_000
 
 const getTeamColorClass = (teamName: string) => {
   const baseStyle = 'px-2 py-1 rounded-full text-sm font-semibold border'
@@ -55,6 +61,23 @@ function HintCard({ title, children }: { title: string; children: React.ReactNod
 
 function FooterNote({ children }: { children: React.ReactNode }) {
   return <p className="footer-note">{children}</p>
+}
+
+function ConfettiEffect({ keyId }: { keyId: number }) {
+  return (
+    <div key={keyId} className="confetti-overlay" aria-hidden="true">
+      {Array.from({ length: 32 }, (_, index) => (
+        <span
+          key={index}
+          className="confetti-piece"
+          style={{
+            left: `${(index * 37) % 100}%`,
+            animationDelay: `${-((index % 8) * 0.3)}s`,
+          }}
+        />
+      ))}
+    </div>
+  )
 }
 
 function SeaHeader({ caminho, tipo }: { caminho?: string; tipo: 'dica' | 'meme' }) {
@@ -111,6 +134,12 @@ export function PublicQrPage() {
   const [registeredQrId, setRegisteredQrId] = useState('')
   const [submitError, setSubmitError] = useState({ qrId: '', message: '' })
   const [savingQrId, setSavingQrId] = useState('')
+  const [celebration, setCelebration] = useState({ qrId: '', key: 0 })
+  const [audioStatus, setAudioStatus] = useState({ qrId: '', message: '' })
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const audioIntervalRef = useRef<number | null>(null)
+  const celebratedQrIdRef = useRef('')
+  const audioStartedQrIdRef = useRef('')
   const validId = isHashQRCode(qrId)
   const currentQrResult = qrResult?.qrId === qrId ? qrResult : undefined
   const currentTeamResult = teamResult?.qrId === qrId ? teamResult : undefined
@@ -126,6 +155,26 @@ export function PublicQrPage() {
   const registered = registeredQrId === qrId
   const errorMessage = submitError.qrId === qrId ? submitError.message : ''
   const saving = savingQrId === qrId
+
+  useEffect(() => {
+    celebratedQrIdRef.current = ''
+    audioStartedQrIdRef.current = ''
+    if (audioIntervalRef.current !== null) {
+      window.clearInterval(audioIntervalRef.current)
+      audioIntervalRef.current = null
+    }
+    audioRef.current?.pause()
+    audioRef.current = null
+
+    return () => {
+      if (audioIntervalRef.current !== null) {
+        window.clearInterval(audioIntervalRef.current)
+        audioIntervalRef.current = null
+      }
+      audioRef.current?.pause()
+      audioRef.current = null
+    }
+  }, [qrId])
 
   useEffect(() => {
     if (!db || !validId) return
@@ -178,6 +227,53 @@ export function PublicQrPage() {
     }
   }, [qrId, validId])
 
+  const playMemeAudio = (url: string) => {
+    const audio = new Audio(url)
+    audioRef.current?.pause()
+    audioRef.current = audio
+    const startPlayback = () => {
+      if (audio.currentTime > 0) audio.currentTime = 0
+      void audio.play()
+        .then(() => {
+          if (audioRef.current === audio) {
+            setAudioStatus({ qrId, message: '' })
+          }
+        })
+        .catch(() => {
+          if (audioRef.current === audio) {
+            setAudioStatus({ qrId, message: 'O áudio não iniciou.' })
+          }
+        })
+    }
+
+    startPlayback()
+    audioIntervalRef.current = window.setInterval(startPlayback, memeAudioIntervalMs)
+  }
+
+  const handleTeamSelection = (teamId: string) => {
+    setTeamSelection({ qrId, teamId })
+  }
+
+  const startMemeAudio = () => {
+    if (qr?.tipo !== 'meme' || audioStartedQrIdRef.current === qrId) return
+
+    audioStartedQrIdRef.current = qrId
+    setAudioStatus({ qrId, message: '' })
+    if (memeAudioUrls.length === 0) {
+      setAudioStatus({ qrId, message: 'Nenhum áudio de meme está disponível.' })
+      return
+    }
+
+    const randomIndex = Math.floor(Math.random() * memeAudioUrls.length)
+    const selectedAudioUrl = memeAudioUrls[randomIndex]
+    if (!selectedAudioUrl) {
+      setAudioStatus({ qrId, message: 'Nenhum áudio de meme está disponível.' })
+      return
+    }
+
+    playMemeAudio(selectedAudioUrl)
+  }
+
   const handleRegister = async () => {
     if (!selectedTeam || !qr) {
       setSubmitError({ qrId, message: 'Selecione uma equipe válida para continuar.' })
@@ -196,6 +292,12 @@ export function PublicQrPage() {
       return
     }
 
+    if (qr.tipo === 'meme' && celebratedQrIdRef.current !== qrId) {
+      celebratedQrIdRef.current = qrId
+      setCelebration((current) => ({ qrId, key: current.key + 1 }))
+    }
+
+    startMemeAudio()
     setSavingQrId(qrId)
     try {
       await addDoc(collection(db, 'acessos'), {
@@ -239,6 +341,7 @@ export function PublicQrPage() {
   return (
     <main className="page-treasure relative isolate flex min-h-dvh flex-col items-center justify-center overflow-hidden p-4 sm:p-8">
       <div className="ondas" aria-hidden="true" />
+      {celebration.qrId === qrId && <ConfettiEffect keyId={celebration.key} />}
       <RosaVentos />
       <Polvo />
       <Garrafa />
@@ -257,10 +360,15 @@ export function PublicQrPage() {
               <TeamSelect
                 teams={teams}
                 value={selectedTeam}
-                onChange={(teamId) => setTeamSelection({ qrId, teamId })}
+                onChange={handleTeamSelection}
                 error={errorMessage}
                 label="Sua equipe"
               />
+              {audioStatus.qrId === qrId && audioStatus.message && (
+                <p className="mt-3 text-center text-sm text-trail" role="status">
+                  {audioStatus.message}
+                </p>
+              )}
               {teams.length === 0 && (
                 <p className="mt-3 text-center text-sm text-trail" role="alert">
                   Nenhuma equipe ativa está configurada.
@@ -292,6 +400,12 @@ export function PublicQrPage() {
                 <TeamConfirmed teamName={team.nome} teamId={team.id} />
               )}
 
+              {audioStatus.qrId === qrId && audioStatus.message && (
+                <p className="text-center text-sm text-trail" role="status">
+                  {audioStatus.message}
+                </p>
+              )}
+
               {errorMessage && (
                 <p className="sync-warning" role="alert">
                   {errorMessage}
@@ -299,28 +413,35 @@ export function PublicQrPage() {
               )}
 
               {qr.tipo === 'dica' ? (
-                <HintCard title={qr.nomeDica || 'Dica do mapa'}>
-                  {qr.dicaTexto || <em className="text-ink-muted">Sem texto</em>}
-                </HintCard>
+                <>
+                  <HintCard title={qr.nomeDica || 'Dica do mapa'}>
+                    {qr.dicaTexto || <em className="text-ink-muted">Sem texto</em>}
+                  </HintCard>
+                  <FooterNote>
+                      Leiam juntos. Observem o lugar. Boa caçada.
+                  </FooterNote>
+                </>
               ) : (
-                <div className="hint-card meme-image-frame" role="region" aria-label="Meme da pista">
-                  {memeImageSrc ? (
-                    <img
-                      src={memeImageSrc}
-                      alt="Meme da pista"
-                      className="meme-image"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center p-5 text-center text-ink-muted">
-                      Imagem não disponível no momento.
-                    </div>
-                  )}
-                </div>
-              )}
+                <>
+                  <div className="hint-card meme-image-frame" role="region" aria-label="Meme da pista">
+                    {memeImageSrc ? (
+                      <img
+                        src={memeImageSrc}
+                        alt="Meme da pista"
+                        className="meme-image"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center p-5 text-center text-ink-muted">
+                        Imagem não disponível no momento.
+                      </div>
+                    )}
+                  </div>
 
-              <FooterNote>
-                Leiam juntos. Observem o lugar. Boa caçada.
-              </FooterNote>
+                  <FooterNote>
+                      KKKKKKKKKKKKKKKKKK Caiu no bait
+                  </FooterNote>
+                </>
+              )} 
             </div>
           )}
         </section>
